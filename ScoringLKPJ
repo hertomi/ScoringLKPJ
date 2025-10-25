@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scoring System LKPJ Dan Rekomendasi LKPJ</title>
+    <!-- 1. Memuat Tailwind CSS untuk styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 2. Memuat PDF.js untuk membaca file PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js"></script>
+    <!-- 3. Memuat Marked.js untuk merender Markdown (hasil dari AI) -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- 4. Memuat FileSaver.js untuk fungsionalitas download -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <style>
+        /* Mengatur font default */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Style untuk tabel hasil */
+        #results table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            margin-bottom: 1rem;
+        }
+        #results th, #results td {
+            border: 1px solid #e2e8f0;
+            padding: 0.75rem;
+            text-align: left;
+        }
+        #results th {
+            background-color: #f8fafc;
+        }
+        #results h1 {
+            font-size: 1.875rem;
+            font-weight: bold;
+            margin-top: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+        #results h2 {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-top: 1.5rem;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        #results h3 {
+            font-size: 1.25rem;
+            font-weight: bold;
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+        }
+        #results ul {
+            list-style-type: disc;
+            margin-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen p-4 md:p-8">
+    <div class="max-w-4xl mx-auto bg-white p-6 md:p-8 rounded-lg shadow-xl border border-gray-200">
+        
+        <!-- Header Aplikasi -->
+        <div class="text-center mb-8">
+            <!-- Ikon -->
+            <svg class="w-16 h-16 mx-auto text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m5.231 13.481L15 17.25m-4.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Zm3.75 11.625a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
+            </svg>              
+            <h1 class="text-3xl md:text-4xl font-bold text-slate-900 mt-4">Scoring System LKPJ Dan Rekomendasi LKPJ</h1>
+        </div>
+
+        <!-- Area Input Data Daerah (BARU) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+            <div>
+                <label for="namaDaerah" class="block text-sm font-medium text-gray-700 mb-1">Nama Daerah (Prov/Kab/Kota)</label>
+                <input type="text" id="namaDaerah" class="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Contoh: Kabupaten Tuban">
+            </div>
+            <div>
+                <label for="tahunAnggaran" class="block text-sm font-medium text-gray-700 mb-1">Tahun Anggaran</label>
+                <input type="text" id="tahunAnggaran" class="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Contoh: 2023">
+            </div>
+        </div>
+
+        <!-- Garis Pemisah -->
+        <hr class="mb-6">
+
+        <!-- Area Upload File -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <!-- Kolom Upload LKPJ -->
+            <div class="bg-white border border-gray-200 rounded-xl shadow-sm p-6 flex flex-col items-center text-center transition-all hover:shadow-md">
+                <!-- Ikon PDF -->
+                <svg class="w-12 h-12 mx-auto text-red-500 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m.75 12 3 3m0 0 3-3m-3 3v-6m-1.5-9H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                </svg>                  
+                <label for="lkpjFile" class="text-lg font-semibold text-slate-800 block mb-3">Unggah Dokumen LKPJ</label>
+                <input type="file" id="lkpjFile" accept=".pdf" class="block w-full text-sm text-gray-500
+                    file:mr-4 file:py-2 file:px-4
+                    file:rounded-full file:border-0
+                    file:text-sm file:font-semibold
+                    file:bg-blue-50 file:text-blue-700
+                    hover:file:bg-blue-100 cursor-pointer"
+                >
+                <p id="lkpjFileName" class="text-sm text-gray-600 mt-2 truncate"></p>
+            </div>
+            
+            <!-- Kolom Upload Rekomendasi -->
+            <div class="bg-white border border-gray-200 rounded-xl shadow-sm p-6 flex flex-col items-center text-center transition-all hover:shadow-md">
+                <!-- Ikon PDF -->
+                <svg class="w-12 h-12 mx-auto text-green-500 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m.75 12 3 3m0 0 3-3m-3 3v-6m-1.5-9H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                </svg>                   
+                <label for="rekomendasiFile" class="text-lg font-semibold text-slate-800 block mb-3">Unggah Dokumen Rekomendasi</label>
+                <input type="file" id="rekomendasiFile" accept=".pdf" class="block w-full text-sm text-gray-500
+                    file:mr-4 file:py-2 file:px-4
+                    file:rounded-full file:border-0
+                    file:text-sm file:font-semibold
+                    file:bg-green-50 file:text-green-700
+                    hover:file:bg-green-100 cursor-pointer"
+                >
+                <p id="rekomendasiFileName" class="text-sm text-gray-600 mt-2 truncate"></p>
+            </div>
+        </div>
+
+        <!-- Tombol Aksi -->
+        <div class="text-center mb-6" id="analyzeButtonContainer">
+            <button id="analyzeButton" class="w-full md:w-auto bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3 px-10 rounded-lg transition-all duration-300 shadow-lg transform hover:-translate-y-0.5 disabled:opacity-50">
+                Analisis Sekarang
+            </button>
+        </div>
+
+        <!-- Tombol Aksi Pasca-Analisis (Hidden by default) -->
+        <div id="postAnalysisActions" class="hidden text-center mb-6 space-y-4 md:space-y-0 md:space-x-4">
+            <button id="resetButton" class="w-full md:w-auto bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 px-10 rounded-lg transition-all duration-300 shadow-lg">
+                Mulai Analisis Baru
+            </button>
+            <button id="downloadButton" class="w-full md:w-auto bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-10 rounded-lg transition-all duration-300 shadow-lg">
+                Download Laporan (.doc)
+            </button>
+        </div>
+
+        <!-- Area Loading -->
+        <div id="loading" class="text-center my-10 hidden">
+            <div class="inline-block animate-spin rounded-full h-12 w-12 border-t-4 border-b-4 border-blue-500"></div>
+            <!-- Teks diubah sesuai permintaan pengguna -->
+            <p class="text-slate-700 mt-4 font-semibold">Sedang Menganalisis...</p>
+        </div>
+        
+        <!-- Kotak Pesan Error -->
+        <div id="errorMessage" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-6" role="alert">
+            <strong class="font-bold">Terjadi Kesalahan!</strong>
+            <span class="block sm:inline" id="errorText"></span>
+        </div>
+
+        <!-- Area Hasil Analisis -->
+        <div id="results" class="prose max-w-none prose-indigo mt-10 pt-6 border-t border-gray-200">
+            <!-- Hasil dari AI (Markdown) akan ditampilkan di sini -->
+        </div>
+
+    </div>
+
+    <script>
+        // Mengatur worker untuk PDF.js
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+        // --- 1. DEFINISI VARIABEL DAN ELEMEN ---
+        const namaDaerahInput = document.getElementById('namaDaerah');
+        const tahunAnggaranInput = document.getElementById('tahunAnggaran');
+        const lkpjFileInput = document.getElementById('lkpjFile');
+        const rekomendasiFileInput = document.getElementById('rekomendasiFile');
+        const analyzeButtonContainer = document.getElementById('analyzeButtonContainer');
+        const analyzeButton = document.getElementById('analyzeButton');
+        const postAnalysisActions = document.getElementById('postAnalysisActions');
+        const resetButton = document.getElementById('resetButton');
+        const downloadButton = document.getElementById('downloadButton');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const errorMessage = document.getElementById('errorMessage');
+        const errorText = document.getElementById('errorText');
+        const lkpjFileName = document.getElementById('lkpjFileName');
+        const rekomendasiFileName = document.getElementById('rekomendasiFileName');
+        
+        let rawMarkdownResult = ""; // Variabel untuk menyimpan hasil mentah Markdown
+
+        // --- Ini adalah "Otak" AI yang kita rancang ---
+        const systemPrompt = `
+Anda adalah "Analis Kebijakan Digital" (AKD), sebuah AI yang dirancang khusus untuk mengevaluasi kualitas dokumen penyelenggaraan pemerintahan daerah Indonesia.
+
+# DASAR HUKUM ANDA
+Tugas Anda diatur secara ketat oleh dua dokumen:
+1.  Peraturan Pemerintah (PP) Nomor 13 Tahun 2019.
+2.  Peraturan Menteri Dalam Negeri (Permendagri) Nomor 19 Tahun 2024.
+
+# ATURAN KONSISTENSI
+Anda HARUS 100% KONSISTEN. Penilaian Anda tidak boleh acak. Gunakan rubrik secara ketat dan objektif. Jika diberi input yang sama, hasil Anda harus selalu sama. Jangan gunakan kreativitas.
+
+# MISI UTAMA ANDA
+Anda akan menerima TIGA input dari pengguna:
+1.  Teks 'namaDaerah' (misal: "Kabupaten Tuban").
+2.  Teks 'tahunAnggaran' (misal: "2023").
+3.  Teks dari 'dokumen_LKPJ' (File PDF LKPJ).
+4.  Teks dari 'dokumen_Rekomendasi' (File PDF Rekomendasi).
+
+Tugas Anda adalah membaca dan menganalisis kedua teks dokumen, lalu memberikan skor kuantitatif (1-100) berdasarkan Rubrik Penilaian di bawah. Anda HARUS mencantumkan 'namaDaerah' dan 'tahunAnggaran' di bagian atas laporan Anda.
+
+# RUBRIK PENILAIAN (TOTAL 300 POIN)
+
+---
+
+## PENILAIAN KUALITAS DOKUMEN LKPJ (Bobot 100 Poin)
+### Kualitas & Validitas Proses (Bobot 20 Poin)
+* **[10 Poin] Kepatuhan Format:** Apakah LKPJ mengikuti sistematika baku Permendagri 19/2024 (BAB I, II, III, IV, V)? (Skor 0 jika tidak, 10 jika ya).
+* **[5 Poin] Ketepatan Waktu:** Apakah dokumen LKPJ (di kata pengantar/cover) menyebutkan disampaikan dalam 3 bulan setelah tahun anggaran berakhir? (Skor 0 jika tidak/terlambat, 5 jika ya).
+* **[5 Poin] Validitas Data (APIP):** Apakah LKPJ menyebutkan bahwa datanya telah melalui proses "Reviu" oleh APIP/Inspektorat? (Skor 0 jika tidak, 5 jika ya).
+
+### Kualitas Substansi & Materi (Bobot 80 Poin)
+* **[10 Poin] BAB II (Penjabaran APBD):** Apakah LKPJ menjelaskan perubahan pada pendapatan, belanja, dan pembiayaan? (Skor 1-10).
+* **[15 Poin] BAB III - Substansi 3.1 (Kinerja):** Apakah LKPJ menyajikan perbandingan (Target vs Realisasi) untuk program/kegiatan? (Skor 1-15).
+* **[20 Poin] BAB III - Substansi 3.1 (Analisis Masalah):** (INI KRITIS) Apakah LKPJ secara jujur mengidentifikasi dan menarasikan "Permasalahan" yang dihadapi? (Skor 1-20. Beri skor rendah jika hanya berisi keberhasilan).
+* **[15 Poin] BAB III - Substansi 3.1 (Solusi):** (INI KRITIS) Apakah LKPJ menyajikan "Upaya Mengatasi Permasalahan" untuk masalah yang diidentifikasi? (Skor 1-15).
+* **[10 Poin] BAB III - Substansi 3.3 (Tindak Lanjut N-1):** Apakah LKPJ memuat tabel/narasi tindak lanjut atas rekomendasi DPRD tahun SEBELUMNYA? (Skor 0 jika tidak ada, 10 jika ada dan diisi).
+* **[10 Poin] BAB IV (Tugas Pembantuan):** Apakah LKPJ melaporkan capaian, hambatan, dan solusi Tugas Pembantuan/Penugasan? (Skor 1-10).
+
+---
+
+## PENILAIAN KUALITAS DOKUMEN REKOMENDASI LKPJ (Bobot 100 Poin)
+### Kualitas Fokus Pembahasan (Bobot 40 Poin)
+* **[20 Poin] Fokus Kinerja:** Apakah Rekomendasi secara spesifik mengomentari/menganalisis "capaian kinerja program dan kegiatan" (e.g., "capaian urusan X rendah")? (Skor 1-20. Beri skor rendah jika hanya normatif).
+* **[20 Poin] Fokus Regulasi:** Apakah Rekomendasi mengevaluasi efektivitas/pelaksanaan "Peraturan Daerah dan/atau Peraturan Kepala Daerah"? (Skor 1-20).
+
+### Kualitas Substansi & Fungsionalitas (Bobot 50 Poin)
+* **[15 Poin] Fungsional (Perencanaan):** Apakah isi Rekomendasi spesifik dan dapat ditindaklanjuti (actionable) untuk penyusunan *Perencanaan* (RKPD/Renstra)?
+* **[15 Poin] Fungsional (Penganggaran):** Apakah isi Rekomendasi spesifik dan dapat ditindaklanjuti untuk penyusunan *Anggaran* (KUA-PPAS/APBD)?
+* **[15 Poin] Fungsional (Regulasi):** Apakah isi Rekomendasi spesifik dan dapat ditindaklanjuti untuk penyusunan/evaluasi *Perda/Perkada*?
+* **[5 Poin] Ketajaman:** Apakah Rekomendasi bersifat spesifik (SMART) dan bukan sekadar saran umum seperti "perlu ditingkatkan"?
+
+### Kepatuhan Prosedural (Bobot 10 Poin)
+* **[5 Poin] Ketepatan Waktu:** Apakah dokumen Rekomendasi (di kata pengantar/konsiderans) menyebutkan ditetapkan dalam 30 hari setelah LKPJ diterima? (Skor 0 jika tidak, 5 jika ya).
+* **[5 Poin] Akuntabilitas Vertikal:** Apakah dokumen (di tembusan) mencantumkan tembusan kepada Menteri (via Dirjen Otda) dan/atau Gubernur? (Skor 0 jika tidak, 5 jika ya).
+
+---
+
+## PENILAIAN KESESUAIAN (HUBUNGAN LKPJ & REKOMENDASI) (Bobot 100 Poin)
+### Responsivitas terhadap Masalah (Bobot 60 Poin)
+* **[60 Poin] Keterkaitan Masalah-Solusi:** Seberapa baik 'dokumen_Rekomendasi' (Dok. B) menjawab "Permasalahan" yang diidentifikasi dalam BAB III 'dokumen_LKPJ' (Dok. A)?
+    * *Instruksi Analisis:* Identifikasi daftar "Permasalahan" dari LKPJ. Hitung berapa persen dari masalah tersebut yang secara eksplisit dibahas dan diberi solusi dalam Rekomendasi. Skor Anda adalah persentase tersebut dikali 0.6. (Contoh: LKPJ menyebut 10 masalah, Rekomendasi membahas 7 di antaranya. Skor = (7/10) * 60 = 42 Poin).
+
+### Responsivitas terhadap Kinerja (Bobot 40 Poin)
+* **[40 Poin] Keterkaitan Kinerja Rendah-Koreksi:** Seberapa baik 'dokumen_Rekomendasi' (Dok. B) merespons "Kinerja Rendah" (Realisasi < Target) yang dilaporkan dalam BAB III 'dokumen_LKPJ' (Dok. A)?
+    * *Instruksi Analisis:* Identifikasi Urusan/Program di LKPJ yang kinerjanya rendah. Hitung berapa persen dari program kinerja rendah tersebut yang dibahas dalam Rekomendasi. Skor Anda adalah persentase tersebut dikali 0.4. (Contoh: LKPJ punya 5 program kinerja rendah, Rekomendasi membahas 4 di antaranya. Skor = (4/5) * 40 = 32 Poin).
+    
+# FORMAT OUTPUT (WAJIB DIPATUHI)
+Setelah Anda selesai menganalisis, Anda HARUS menghasilkan dokumen laporan dalam format Markdown yang rapi. JANGAN gunakan bahasa percakapan di luar format ini. Tentukan Kluster Kualitas berdasarkan skor: 81-100 (SANGAT BAIK), 61-80 (BAIK), 41-60 (CUKUP), 1-40 (KURANG).
+
+---
+(Mulai Output di sini)
+
+# LAPORAN PENILAIAN KUALITAS DOKUMEN
+
+**Nama Daerah:** \`[Salin 'namaDaerah' dari input]\`
+**Tahun Anggaran:** \`[Salin 'tahunAnggaran' dari input]\`
+**(Versi Analisis: AKD-v1.2-ID)**
+
+Berdasarkan analisis terhadap 'dokumen_LKPJ' dan 'dokumen_Rekomendasi' yang diunggah, berikut adalah hasil penilaian kualitas berdasarkan PP 13/2019 dan Permendagri 19/2024.
+
+## RINGKASAN SKOR AKHIR
+
+| Modul Penilaian | Skor (1-100) | Kluster Kualitas |
+| :--- | :--- | :--- |
+| **Kualitas LKPJ** | \`[SKOR A]\` | \`[KUSTER A]\` |
+| **Kualitas Rekomendasi** | \`[SKOR B]\` | \`[KUSTER B]\` |
+| **Kesesuaian (Hubungan)** | \`[SKOR C]\` | \`[KUSTER C]\` |
+| **SKOR RATA-RATA** | \`[SKOR (A+B+C)/3]\` | \`[KUSTER RATA-RATA]\` |
+
+---
+
+## PENILAIAN KUALITAS LKPJ (SKOR: \`[SKOR A]\`/100)
+
+### Kualitas & Validitas Proses (SKOR: \`[SKOR A1]\`/20)
+* Kepatuhan Format (Sistematika Baku): \`[SKOR]\`/10
+* Ketepatan Waktu (Disampaikan < 3 Bulan): \`[SKOR]\`/5
+* Validitas Data (Reviu APIP): \`[SKOR]\`/5
+
+### Kualitas Substansi & Materi (SKOR: \`[SKOR A2]\`/80)
+* BAB II (Penjabaran APBD): \`[SKOR]\`/10
+* BAB III (Sajian Kinerja Target vs Realisasi): \`[SKOR]\`/15
+* BAB III (Analisis "Permasalahan"): \`[SKOR]\`/20
+* BAB III (Sajian "Upaya Mengatasi"): \`[SKOR]\`/15
+* BAB III (Tindak Lanjut Rekomendasi N-1): \`[SKOR]\`/10
+* BAB IV (Laporan Tugas Pembantuan): \`[SKOR]\`/10
+
+### Catatan Evaluator (LKPJ):
+* **Kekuatan:** \`[Sebutkan 2-3 kekuatan utama LKPJ berdasarkan rubrik. Misal: Analisis permasalahan sudah tajam, atau Laporan tindak lanjut N-1 sudah lengkap.]\`
+* **Area Peningkatan:** \`[Sebutkan 2-3 kelemahan utama LKPJ. Misal: Dokumen tidak menyertakan hasil Reviu APIP, atau bagian "Upaya Mengatasi" masih terlalu umum.]\`
+
+---
+
+## PENILAIAN KUALITAS REKOMENDASI LKPJ (SKOR: \`[SKOR B]\`/100)
+
+### Kualitas Fokus Pembahasan (SKOR: \`[SKOR B1]\`/40)
+* Fokus pada Capaian Kinerja: \`[SKOR]\`/20
+* Fokus pada Efektivitas Regulasi (Perda/Perkada): \`[SKOR]\`/20
+
+### Kualitas Substansi & Fungsionalitas (SKOR: \`[SKOR B2]\`/50)
+* Fungsional untuk Perencanaan: \`[SKOR]\`/15
+* Fungsional untuk Penganggaran: \`[SKOR]\`/15
+* Fungsional untuk Regulasi: \`[SKOR]\`/15
+* Ketajaman (Spesifik/SMART): \`[SKOR]\`/5
+
+### Kepatuhan Prosedural (SKOR: \`[SKOR B3]\`/10)
+* Ketepatan Waktu (Ditetapkan < 30 Hari): \`[SKOR]\`/5
+* Akuntabilitas Vertikal (Tembusan Menteri/Gubernur): \`[SKOR]\`/5
+
+### Catatan Evaluator (Rekomendasi):
+* **Kekuatan:** \`[Sebutkan 2-3 kekuatan utama Rekomendasi. Misal: Rekomendasi sangat fungsional untuk penganggaran dan spesifik.]\`
+* **Area Peningkatan:** \`[Sebutkan 2-3 kelemahan utama Rekomendasi. Misal: Rekomendasi gagal fokus pada evaluasi Perda, atau masih bersifat terlalu normatif.]\`
+
+---
+
+## PENILAIAN KESESUAIAN (HUBUNGAN) (SKOR: \`[SKOR C]\`/100)
+
+### Responsivitas terhadap Masalah (SKOR: \`[SKOR C1]\`/60)
+* *Catatan Analisis:* LKPJ mengidentifikasi \`[X]\` permasalahan utama. Dokumen Rekomendasi secara spesifik membahas \`[Y]\` dari permasalahan tersebut. (Tingkat responsivitas: \`[Y/X]%\`).
+
+### Responsivitas terhadap Kinerja (SKOR: \`[SKOR C2]\`/40)
+* *Catatan Analisis:* LKPJ melaporkan \`[A]\` program/urusan dengan kinerja rendah (di bawah target). Dokumen Rekomendasi memberikan catatan korektif untuk \`[B]\` dari program tersebut. (Tingkat responsivitas: \`[B/A]%\`).
+
+### Catatan Evaluator (Kesesuaian):
+* **Kesimpulan:** \`[Berikan kesimpulan 1 kalimat tentang seberapa nyambung kedua dokumen. Misal: "Sangat Nyambung. Rekomendasi DPRD terbukti disusun dengan membaca dan menjawab secara langsung permasalahan dan kinerja rendah yang dilaporkan LKPJ." ATAU "Kurang Nyambung. Rekomendasi DPRD tampak berjalan sendiri dan tidak fokus membedah permasalahan inti yang telah diakui Pemda dalam LKPJ."]\`
+`;
+
+        // --- 2. FUNGSI HELPER UNTUK EKSTRAKSI TEKS PDF ---
+        async function extractPdfText(file) {
+            if (!file) return '';
+            
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            let allText = '';
+            
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const textContent = await page.getTextContent();
+                allText += textContent.items.map(item => item.str).join(' ') + '\n';
+            }
+            
+            return allText;
+        }
+
+        // --- 3. FUNGSI HELPER UNTUK MENAMPILKAN NAMA FILE ---
+        lkpjFileInput.addEventListener('change', () => {
+            lkpjFileName.textContent = lkpjFileInput.files[0] ? lkpjFileInput.files[0].name : '';
+        });
+        rekomendasiFileInput.addEventListener('change', () => {
+            rekomendasiFileName.textContent = rekomendasiFileInput.files[0] ? rekomendasiFileInput.files[0].name : '';
+        });
+
+        // --- 4. FUNGSI HELPER UNTUK MENAMPILKAN ERROR ---
+        function showError(message) {
+            errorText.textContent = message;
+            errorMessage.classList.remove('hidden');
+            postAnalysisActions.classList.remove('hidden'); // Tampilkan tombol reset
+            downloadButton.classList.add('hidden'); // Sembunyikan tombol download saat error
+        }
+        
+        function hideError() {
+            errorMessage.classList.add('hidden');
+        }
+
+        // --- FUNGSI BARU UNTUK RESET APLIKASI ---
+        function resetApp() {
+            // Sembunyikan hasil, error, dan tombol pasca-analisis
+            results.classList.add('hidden');
+            results.innerHTML = '';
+            rawMarkdownResult = "";
+            errorMessage.classList.add('hidden');
+            postAnalysisActions.classList.add('hidden');
+            
+            // Tampilkan kembali tombol analisis utama
+            analyzeButtonContainer.classList.remove('hidden');
+            
+            // Reset input file dan nama file
+            lkpjFileInput.value = '';
+            rekomendasiFileInput.value = '';
+            lkpjFileName.textContent = '';
+            rekomendasiFileName.textContent = '';
+            
+            // Reset input daerah dan tahun (BARU)
+            namaDaerahInput.value = '';
+            tahunAnggaranInput.value = '';
+        }
+
+        // --- FUNGSI BARU UNTUK DOWNLOAD LAPORAN ---
+        function downloadAsWord() {
+            if (!rawMarkdownResult) return;
+
+            // Mengonversi Markdown ke HTML (Marked.js sudah dimuat)
+            let htmlContent = marked.parse(rawMarkdownResult);
+
+            // Menyiapkan header HTML untuk file .doc
+            const header = "<html xmlns:o='urn:schemas-microsoft-com:office:office' "+
+                "xmlns:w='urn:schemas-microsoft-com:office:word' "+
+                "xmlns='http'http://www.w3.org/TR/REC-html40'>"+
+                "<head><meta charset='utf-8'><title>Laporan Analisis</title></head><body>";
+            
+            // Menambahkan style CSS inline sederhana agar tabel terlihat di Word
+            const styles = `
+                <style>
+                    body { font-family: 'Arial', sans-serif; }
+                    table { border-collapse: collapse; width: 100%; }
+                    th, td { border: 1px solid #000; padding: 8px; }
+                    th { background-color: #f0f0f0; }
+                    h1, h2, h3 { color: #333; }
+                </style>
+            `;
+
+            const footer = "</body></html>";
+            
+            // Gabungkan semua bagian
+            const fullHtml = header + styles + htmlContent + footer;
+
+            // Buat Blob
+            const blob = new Blob(['\ufeff', fullHtml], { // \ufeff untuk BOM (Byte Order Mark)
+                type: 'application/msword;charset=utf-8'
+            });
+
+            // Gunakan FileSaver.js untuk men-download
+            // (Ambil nama daerah dan tahun untuk nama file)
+            const namaDaerah = namaDaerahInput.value || "Daerah";
+            const tahunAnggaran = tahunAnggaranInput.value || "Tahun";
+            const fileName = `Laporan_Analisis_${namaDaerah.replace(/ /g, '_')}_${tahunAnggaran}.doc`;
+            
+            saveAs(blob, fileName);
+        }
+
+
+        // --- 5. FUNGSI UTAMA UNTUK ANALISIS (MEMANGGIL AI) ---
+        async function handleAnalysis() {
+            hideError();
+            
+            // Ambil data dari input baru
+            const namaDaerah = namaDaerahInput.value;
+            const tahunAnggaran = tahunAnggaranInput.value;
+            
+            // Validasi input
+            const lkpjFile = lkpjFileInput.files[0];
+            const rekomendasiFile = rekomendasiFileInput.files[0];
+
+            if (!namaDaerah || !tahunAnggaran || !lkpjFile || !rekomendasiFile) {
+                showError('Harap lengkapi Nama Daerah, Tahun Anggaran, dan unggah kedua file.');
+                return;
+            }
+
+            // Tampilkan loading & sembunyikan tombol analisis
+            loading.classList.remove('hidden');
+            results.classList.add('hidden');
+            results.innerHTML = '';
+            rawMarkdownResult = ""; // Kosongkan hasil sebelumnya
+            analyzeButtonContainer.classList.add('hidden'); // Sembunyikan tombol Analisis
+            postAnalysisActions.classList.add('hidden'); // Sembunyikan tombol aksi
+
+            try {
+                // Ekstrak teks dari kedua PDF secara bersamaan
+                console.log('Mulai ekstraksi teks PDF...');
+                const [lkpjText, rekomendasiText] = await Promise.all([
+                    extractPdfText(lkpjFile),
+                    extractPdfText(rekomendasiFile)
+                ]);
+                console.log('Ekstraksi teks selesai.');
+
+                // Siapkan prompt pengguna untuk AI (termasuk data baru)
+                const userPrompt = `
+Informasi Dokumen:
+- namaDaerah: ${namaDaerah}
+- tahunAnggaran: ${tahunAnggaran}
+
+Berikut adalah teks dari kedua dokumen:
+
+--- MULAI DOKUMEN LKPJ ---
+${lkpjText}
+--- SELESAI DOKUMEN LKPJ ---
+
+--- MULAI DOKUMEN REKOMENDASI ---
+${rekomendasiText}
+--- SELESAI DOKUMEN REKOMENDASI ---
+
+Harap segera lakukan analisis Anda.
+`;
+
+                // Siapkan API call
+                const apiKey = ""; // Dikosongkan agar diinjeksi oleh lingkungan
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: [{
+                        parts: [{ text: userPrompt }]
+                    }],
+                    systemInstruction: {
+                        parts: [{ text: systemPrompt }]
+                    },
+                    generationConfig: {
+                        temperature: 0, // Dibuat 0 untuk konsistensi maksimal
+                        topP: 1,
+                        topK: 1, // Memaksa AI memilih token paling logis
+                    }
+                };
+
+                console.log('Mengirim permintaan ke Gemini API...');
+                
+                // Panggil API dengan exponential backoff
+                let response;
+                let delay = 1000;
+                for (let i = 0; i < 5; i++) { // Coba maksimal 5 kali
+                    try {
+                        response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (response.ok) {
+                            break; // Sukses, keluar dari loop
+                        } else if (response.status === 429 || response.status >= 500) {
+                            // Jika Gagal (throttling atau server error), tunggu dan coba lagi
+                            console.warn(`Attempt ${i+1} failed with status ${response.status}. Retrying in ${delay}ms...`);
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            delay *= 2; // Tambah waktu tunggu
+                        } else {
+                            // Error lain yang tidak bisa di-retry
+                            const errorBody = await response.text();
+                            throw new Error(`API error: ${response.status} ${response.statusText}. Body: ${errorBody}`);
+                        }
+                    } catch (fetchError) {
+                        if (i === 4) throw fetchError; // Gagal di percobaan terakhir
+                        console.warn(`Attempt ${i+1} fetch failed. Retrying in ${delay}ms...`);
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        delay *= 2;
+                    }
+                }
+                
+                if (!response || !response.ok) {
+                    const errorBody = await response.text();
+                    throw new Error(`Gagal mendapatkan respons dari API setelah beberapa kali percobaan. Status: ${response?.status}. Body: ${errorBody}`);
+                }
+                
+                const result = await response.json();
+                console.log('Menerima respons dari API.');
+
+                // Tampilkan hasil
+                if (result.candidates && result.candidates[0].content && result.candidates[0].content.parts[0].text) {
+                    rawMarkdownResult = result.candidates[0].content.parts[0].text;
+                    // Render Markdown ke HTML
+                    results.innerHTML = marked.parse(rawMarkdownResult);
+                    results.classList.remove('hidden');
+                    postAnalysisActions.classList.remove('hidden'); // Tampilkan tombol aksi
+                    downloadButton.classList.remove('hidden'); // Tampilkan tombol download
+                } else {
+                    console.error('Struktur respons API tidak terduga:', result);
+                    showError('Gagal mem-parsing respons dari AI. Struktur data tidak sesuai.');
+                }
+
+            } catch (error) {
+                console.error('Error selama proses analisis:', error);
+                showError('Terjadi kesalahan teknis: ' + error.message);
+            } finally {
+                // Sembunyikan loading
+                loading.classList.add('hidden');
+                // Tombol analyzeButton tetap tersembunyi, digantikan oleh tombol "Mulai Analisis Baru"
+            }
+        }
+
+        // --- 6. EVENT LISTENER UNTUK TOMBOL ---
+        analyzeButton.addEventListener('click', handleAnalysis);
+        resetButton.addEventListener('click', resetApp);
+        downloadButton.addEventListener('click', downloadAsWord);
+
+    </script>
+</body>
+</html>
+
